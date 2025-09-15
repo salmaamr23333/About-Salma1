@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Task Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4a6fa5;
+            --secondary: #6d5dfc;
+            --accent: #4ecdc4;
+            --dark: #2d3436;
+            --light: #f8f9fa;
+            --gray: #dfe6e9;
+            --todo: #fd7e14;
+            --progress: #20c997;
+            --done: #198754;
+            --delete: #dc3545;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .logo i {
+            font-size: 32px;
+            color: var(--secondary);
+        }
+        
+        .logo h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+        
+        /* Add Task Form */
+        .add-task {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        .form-group input, 
+        .form-group textarea, 
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--gray);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus, 
+        .form-group textarea:focus, 
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #5d4dfa;
+            transform: translateY(-2px);
+        }
+        
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+        
+        /* Task Board */
+        .task-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .task-column {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .column-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--gray);
+        }
+        
+        .column-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .todo .column-title { color: var(--todo); }
+        .progress .column-title { color: var(--progress); }
+        .done .column-title { color: var(--done); }
+        
+        .task-count {
+            background: var(--gray);
+            color: var(--dark);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 14px;
+        }
+        
+        .task-list {
+            min-height: 400px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        
+        /* Task Items */
+        .task-item {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .task-item:active {
+            cursor: grabbing;
+        }
+        
+        .task-item.dragging {
+            opacity: 0.6;
+            background: #f0f0f0;
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        
+        .task-title {
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: var(--dark);
+        }
+        
+        .task-priority {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        .priority-high { background: #ffcccc; color: #dc3545; }
+        .priority-medium { background: #fff3cd; color: #fd7e14; }
+        .priority-low { background: #d4edda; color: #198754; }
+        
+        .task-due {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .task-description {
+            font-size: 14px;
+            color: var(--dark);
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-category {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: var(--gray);
+            color: var(--dark);
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .task-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #6c757d;
+            transition: color 0.3s;
+        }
+        
+        .task-actions button:hover {
+            color: var(--primary);
+        }
+        
+        .delete-btn:hover {
+            color: var(--delete) !important;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 40px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        /* Responsive Styles */
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .task-board {
+                grid-template-columns: 1fr;
+            }
+            
+            .logo h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .task-item {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <h1>TaskFlow</h1>
+            </div>
+            <p>Drag and drop tasks between columns to update their status</p>
+        </header>
+        
+        <section class="add-task">
+            <h2>Add New Task</h2>
+            <form id="taskForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="taskTitle">Task Title</label>
+                        <input type="text" id="taskTitle" placeholder="Enter task title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskCategory">Category</label>
+                        <input type="text" id="taskCategory" placeholder="e.g., Work, Personal">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="taskDescription">Description</label>
+                    <textarea id="taskDescription" placeholder="Enter task description"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="taskDue">Due Date</label>
+                        <input type="date" id="taskDue">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskPriority">Priority</label>
+                        <select id="taskPriority">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-block">Add Task</button>
+            </form>
+        </section>
+        
+        <section class="task-board">
+            <div class="task-column todo">
+                <div class="column-header">
+                    <div class="column-title">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h2>To Do</h2>
+                    </div>
+                    <span class="task-count" id="todoCount">0</span>
+                </div>
+                <div class="task-list" id="todoTasks" data-status="todo">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No tasks yet</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-column progress">
+                <div class="column-header">
+                    <div class="column-title">
+                        <i class="fas fa-spinner"></i>
+                        <h2>In Progress</h2>
+                    </div>
+                    <span class="task-count" id="progressCount">0</span>
+                </div>
+                <div class="task-list" id="progressTasks" data-status="progress">
+                    <div class="empty-state">
+                        <i class="fas fa-cog"></i>
+                        <p>No tasks in progress</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-column done">
+                <div class="column-header">
+                    <div class="column-title">
+                        <i class="fas fa-check-circle"></i>
+                        <h2>Done</h2>
+                    </div>
+                    <span class="task-count" id="doneCount">0</span>
+                </div>
+                <div class="task-list" id="doneTasks" data-status="done">
+                    <div class="empty-state">
+                        <i class="fas fa-check"></i>
+                        <p>No completed tasks</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <footer>
+            <p>&copy; 2023 TaskFlow - Drag and Drop Task Manager | Local Storage Enabled</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const taskForm = document.getElementById('taskForm');
+            const todoTasks = document.getElementById('todoTasks');
+            const progressTasks = document.getElementById('progressTasks');
+            const doneTasks = document.getElementById('doneTasks');
+            const taskLists = [todoTasks, progressTasks, doneTasks];
+            
+            // Task counters
+            const todoCount = document.getElementById('todoCount');
+            const progressCount = document.getElementById('progressCount');
+            const doneCount = document.getElementById('doneCount');
+            
+            // Initialize tasks from local storage
+            let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            
+            // Render tasks from storage
+            renderTasks();
+            
+            // Add task form submission
+            taskForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('taskTitle').value;
+                const category = document.getElementById('taskCategory').value || 'General';
+                const description = document.getElementById('taskDescription').value;
+                const due = document.getElementById('taskDue').value;
+                const priority = document.getElementById('taskPriority').value;
+                
+                const newTask = {
+                    id: Date.now(),
+                    title,
+                    category,
+                    description,
+                    due,
+                    priority,
+                    status: 'todo',
+                    createdAt: new Date().toISOString()
+                };
+                
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                
+                // Reset form
+                taskForm.reset();
+            });
+            
+            // Set up drag and drop
+            taskLists.forEach(list => {
+                list.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    const draggingItem = document.querySelector('.dragging');
+                    if (draggingItem) {
+                        const afterElement = getDragAfterElement(list, e.clientY);
+                        if (afterElement) {
+                            list.insertBefore(draggingItem, afterElement);
+                        } else {
+                            list.appendChild(draggingItem);
+                        }
+                    }
+                });
+                
+                list.addEventListener('dragend', function() {
+                    const draggingItem = document.querySelector('.dragging');
+                    if (draggingItem) {
+                        draggingItem.classList.remove('dragging');
+                        
+                        // Update task status based on the new column
+                        const taskId = parseInt(draggingItem.dataset.id);
+                        const newStatus = list.dataset.status;
+                        
+                        const taskIndex = tasks.findIndex(task => task.id === taskId);
+                        if (taskIndex !== -1) {
+                            tasks[taskIndex].status = newStatus;
+                            saveTasks();
+                            updateCounts();
+                        }
+                    }
+                });
+            });
+            
+            // Helper function for drag and drop positioning
+            function getDragAfterElement(container, y) {
+                const draggableElements = [...container.querySelectorAll('.task-item:not(.dragging)')];
+                
+                return draggableElements.reduce((closest, child) => {
+                    const box = child.getBoundingClientRect();
+                    const offset = y - box.top - box.height / 2;
+                    
+                    if (offset < 0 && offset > closest.offset) {
+                        return { offset: offset, element: child };
+                    } else {
+                        return closest;
+                    }
+                }, { offset: Number.NEGATIVE_INFINITY }).element;
+            }
+            
+            // Render all tasks
+            function renderTasks() {
+                // Clear all task lists
+                taskLists.forEach(list => {
+                    // Clear only if there are tasks to render
+                    if (tasks.filter(task => task.status === list.dataset.status).length > 0) {
+                        list.innerHTML = '';
+                    }
+                });
+                
+                // Render each task
+                tasks.forEach(task => {
+                    const taskElement = createTaskElement(task);
+                    
+                    switch(task.status) {
+                        case 'todo':
+                            todoTasks.appendChild(taskElement);
+                            break;
+                        case 'progress':
+                            progressTasks.appendChild(taskElement);
+                            break;
+                        case 'done':
+                            doneTasks.appendChild(taskElement);
+                            break;
+                    }
+                });
+                
+                // Update counts
+                updateCounts();
+                
+                // Show empty state if no tasks in a column
+                taskLists.forEach(list => {
+                    const status = list.dataset.status;
+                    if (tasks.filter(task => task.status === status).length === 0) {
+                        list.innerHTML = `
+                            <div class="empty-state">
+                                <i class="fas fa-${status === 'todo' ? 'inbox' : status === 'progress' ? 'cog' : 'check'}"></i>
+                                <p>No ${status === 'todo' ? 'tasks yet' : status === 'progress' ? 'tasks in progress' : 'completed tasks'}</p>
+                            </div>
+                        `;
+                    }
+                });
+            }
+            
+            // Create task element
+            function createTaskElement(task) {
+                const taskEl = document.createElement('div');
+                taskEl.className = 'task-item';
+                taskEl.draggable = true;
+                taskEl.dataset.id = task.id;
+                
+                // Format date
+                const dueDate = task.due ? new Date(task.due).toLocaleDateString() : 'No due date';
+                
+                taskEl.innerHTML = `
+                    <div class="task-header">
+                        <div>
+                            <div class="task-title">${task.title}</div>
+                            <span class="task-priority priority-${task.priority}">${task.priority}</span>
+                        </div>
+                        <div class="task-actions">
+                            <button class="edit-btn" data-id="${task.id}"><i class="fas fa-edit"></i></button>
+                            <button class="delete-btn" data-id="${task.id}"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="task-due">
+                        <i class="far fa-calendar-alt"></i> ${dueDate}
+                    </div>
+                    <div class="task-description">${task.description || 'No description'}</div>
+                    <div class="task-footer">
+                        <span class="task-category">${task.category}</span>
+                    </div>
+                `;
+                
+                // Add drag event listeners
+                taskEl.addEventListener('dragstart', () => {
+                    taskEl.classList.add('dragging');
+                });
+                
+                taskEl.addEventListener('dragend', () => {
+                    taskEl.classList.remove('dragging');
+                });
+                
+                // Add delete functionality
+                const deleteBtn = taskEl.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', () => {
+                    tasks = tasks.filter(t => t.id !== task.id);
+                    saveTasks();
+                    renderTasks();
+                });
+                
+                // Add edit functionality
+                const editBtn = taskEl.querySelector('.edit-btn');
+                editBtn.addEventListener('click', () => {
+                    // Populate form with task data
+                    document.getElementById('taskTitle').value = task.title;
+                    document.getElementById('taskCategory').value = task.category;
+                    document.getElementById('taskDescription').value = task.description || '';
+                    document.getElementById('taskDue').value = task.due || '';
+                    document.getElementById('taskPriority').value = task.priority;
+                    
+                    // Remove the task from the list
+                    tasks = tasks.filter(t => t.id !== task.id);
+                    saveTasks();
+                    renderTasks();
+                });
+                
+                return taskEl;
+            }
+            
+            // Update task counts
+            function updateCounts() {
+                const todoTasksCount = tasks.filter(task => task.status === 'todo').length;
+                const progressTasksCount = tasks.filter(task => task.status === 'progress').length;
+                const doneTasksCount = tasks.filter(task => task.status === 'done').length;
+                
+                todoCount.textContent = todoTasksCount;
+                progressCount.textContent = progressTasksCount;
+                doneCount.textContent = doneTasksCount;
+            }
+            
+            // Save tasks to local storage
+            function saveTasks() {
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            }
+        });
+    </script>
+</body>
+</html>
